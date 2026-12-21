@@ -1,0 +1,22 @@
+<section id="showroom" class="section">
+  <div class="section-heading"><h2>Showroom videos</h2></div>
+  <div class="video-grid">
+    @for (post of media().slice(0, visibleCount()); track post.id) {
+      <article>
+        <video [src]="post.url" [attr.aria-label]="post.title" controls playsinline
+          preload="metadata" (play)="stopOtherVideos($event)" (error)="markFailed(post.id)"></video>
+        <h3>{{ post.title }}</h3>
+        @if (failed().has(post.id)) {
+          <p class="video-error" role="status">This video could not be loaded.</p>
+        }
+      </article>
+    } @empty {
+      <p>No showroom videos are available yet.</p>
+    }
+  </div>
+  @if (media().length > visibleCount()) {
+    <div class="more">
+      <button type="button" class="primary" (click)="visibleCount.set(visibleCount() + 10)">Show more videos</button>
+    </div>
+  }
+</section>

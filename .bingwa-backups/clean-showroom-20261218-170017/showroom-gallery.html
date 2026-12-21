@@ -1,0 +1,81 @@
+<section
+  id="showroom"
+  class="section showroom bw-instagram-showroom"
+  aria-labelledby="showroom-heading"
+>
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">INSIDE BINGWA</p>
+      <h2 id="showroom-heading">Showroom videos</h2>
+      <p>
+        Explore vehicle walkarounds, showroom updates
+        and moments from the Bingwa team.
+      </p>
+    </div>
+  </div>
+
+  <div class="social-grid">
+    @for (
+      item of media().slice(0, visibleCount());
+      track item.post.id
+    ) {
+      <article class="panel social-card">
+
+        @if (item.type === 'instagram') {
+          <iframe
+            [src]="item.embedUrl"
+            [title]="item.post.title"
+            loading="lazy"
+            allow="autoplay; encrypted-media; picture-in-picture"
+            allowfullscreen
+            scrolling="no"
+          ></iframe>
+        } @else {
+          <video
+            [src]="item.post.url"
+            [attr.aria-label]="item.post.title"
+            controls
+            playsinline
+            preload="metadata"
+          ></video>
+        }
+
+        <div class="bw-media-info">
+          <small>
+            {{ item.type === 'instagram'
+                ? 'INSTAGRAM'
+                : 'BINGWA SHOWROOM' }}
+          </small>
+
+          <h3>{{ item.post.title }}</h3>
+
+          <a
+            [href]="item.post.url"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {{ item.type === 'instagram'
+                ? 'View on Instagram ↗'
+                : 'Open video ↗' }}
+          </a>
+        </div>
+
+      </article>
+    } @empty {
+      <p>No showroom videos are available yet.</p>
+    }
+  </div>
+
+  @if (media().length > visibleCount()) {
+    <div class="actions bw-show-more">
+      <button
+        type="button"
+        class="primary"
+        (click)="showMore()"
+      >
+        Show more videos
+        ({{ media().length - visibleCount() }})
+      </button>
+    </div>
+  }
+</section>

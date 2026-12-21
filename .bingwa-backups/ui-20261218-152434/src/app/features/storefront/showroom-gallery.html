@@ -1,0 +1,25 @@
+<section id="showroom" class="section showroom" aria-labelledby="showroom-heading">
+  <div class="section-heading">
+    <h2 id="showroom-heading">Showroom videos</h2>
+  </div>
+  <div class="social-grid">
+    @for (video of videos().slice(0, visibleCount()); track video.id) {
+      <article class="panel social-card">
+        <video
+          [src]="video.url"
+          [attr.aria-label]="video.title"
+          controls
+          playsinline
+          preload="metadata"
+        ></video>
+      </article>
+    } @empty {
+      <p>No showroom videos are available yet.</p>
+    }
+  </div>
+  @if (videos().length > visibleCount()) {
+    <div class="actions">
+      <button type="button" (click)="showMore()">Show more videos</button>
+    </div>
+  }
+</section>

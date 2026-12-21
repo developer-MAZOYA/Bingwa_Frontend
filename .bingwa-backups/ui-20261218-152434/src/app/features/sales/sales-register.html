@@ -1,0 +1,81 @@
+<section class="section">
+  <p class="eyebrow">Bingwa staff portal</p>
+  <h1>Sales register</h1>
+  <form class="panel filters" (ngSubmit)="saleForm.valid && recordSale.emit()" #saleForm="ngForm">
+    <label
+      >Vehicle<select name="vehicleId" [(ngModel)]="draft().vehicleId" required>
+        <option value="">Select stock</option>
+        @for (car of stock(); track car.id) {
+          <option [value]="car.id">
+            {{ car.year }} {{ car.make }} {{ car.model }} · {{ car.id.slice(0, 8) }}
+          </option>
+        }
+      </select></label
+    >
+    <label
+      >Customer phone<input
+        name="customerPhone"
+        type="tel"
+        [(ngModel)]="draft().customerPhone"
+        required
+        placeholder="0712 345 678"
+    /></label>
+    <label
+      >Final sale price (TZS)<input
+        name="amount"
+        type="number"
+        min="1"
+        [(ngModel)]="draft().amount"
+        required
+    /></label>
+    <label
+      >Sales inquiry (optional)<select name="requestId" [(ngModel)]="draft().requestId">
+        <option value="">No linked inquiry</option>
+        @for (item of requests(); track item.id) {
+          @if (
+            item.service === 'SALES' &&
+            item.status !== 'COMPLETED' &&
+            item.status !== 'CANCELLED' &&
+            (!item.vehicleId || item.vehicleId === draft().vehicleId)
+          ) {
+            <option [value]="item.id">
+              {{ item.customerName }} · {{ item.phone }} · {{ item.id.slice(0, 8) }}
+            </option>
+          }
+        }
+      </select></label
+    >
+    <button class="primary" [disabled]="busy() || !saleForm.valid">Record completed sale</button>
+  </form>
+  <h2>Recorded sales</h2>
+  <div class="table-wrap panel">
+    <table>
+      <thead>
+        <tr>
+          <th>Vehicle</th>
+          <th>Customer</th>
+          <th>Sale price</th>
+          <th>Recorded</th>
+          <th>Reference</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of sales(); track item.id) {
+          <tr>
+            <td>{{ item.vehicle }}</td>
+            <td>
+              {{ item.customer }}<br /><small>{{ item.phone }}</small>
+            </td>
+            <td>{{ item.amount | currency: 'TZS' : 'code' : '1.0-0' }}</td>
+            <td>{{ item.recordedAt | date: 'mediumDate' : '+0300' }}</td>
+            <td>{{ item.id }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="5">No sales recorded yet.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

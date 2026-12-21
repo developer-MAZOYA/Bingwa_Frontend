@@ -1,0 +1,51 @@
+<section id="buying-guide" class="section guide">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">Getting started</p>
+      <h2>How to buy a car</h2>
+    </div>
+  </div>
+  <ol class="steps">
+    <li>
+      <strong>Find a vehicle</strong>
+      <p>Filter available stock and open a listing to check the price and specifications.</p>
+    </li>
+    <li>
+      <strong>Send an inquiry</strong>
+      <p>Ask the Bingwa team for a quote or arrange a viewing.</p>
+    </li>
+    <li>
+      <strong>Confirm the details</strong>
+      <p>Agree the vehicle, price, and handover arrangements with staff.</p>
+    </li>
+    <li>
+      <strong>Track your request</strong>
+      <p>
+        Sign in to view updates. Import requests include shipment and arrival milestones when
+        recorded by staff.
+      </p>
+    </li>
+  </ol>
+  <div class="service-links">
+    @if (!staff()) {
+      <button (click)="inquiry.emit('IMPORT')">Import a car <span>↗</span></button>
+      <button (click)="inquiry.emit('FINANCING')">Ask about financing <span>↗</span></button>
+    }
+    <button (click)="trackRequest.emit()">
+      {{ staff() ? 'Staff inquiries' : 'Track my request' }} <span>↗</span>
+    </button>
+  </div>
+  <h3 class="faq-title">Frequently asked questions</h3>
+  <details>
+    <summary>Can I see cars without an account?</summary>
+    <p>Yes. Sign in when you are ready to send or track an inquiry.</p>
+  </details>
+  <details>
+    <summary>How can I ask Bingwa to import a car?</summary>
+    <p>Open Import a car and share the model, budget, and any preferences with the team.</p>
+  </details>
+  <details>
+    <summary>Does a showroom video confirm that a car is still available?</summary>
+    <p>Check the public catalogue or contact Bingwa to confirm availability and price.</p>
+  </details>
+</section>

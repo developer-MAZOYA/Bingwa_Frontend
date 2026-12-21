@@ -1,0 +1,156 @@
+<section class="section">
+  <h1>Inventory</h1>
+  <h2 id="stock-form">{{ editing() ? 'Edit vehicle' : 'Add a vehicle' }}</h2>
+  <form class="panel filters" (ngSubmit)="stockForm.valid && save.emit()" #stockForm="ngForm">
+    
+    <section class="chassis-lookup-panel" aria-labelledby="chassis-lookup-title">
+      <h3 id="chassis-lookup-title">Find vehicle specifications</h3>
+      <p>Enter a chassis number or 17-character VIN to fill in available details.</p>
+      <div class="chassis-lookup-controls">
+        <label>Chassis number or VIN
+          <input name="lookupChassis" [ngModel]="chassisNumber()"
+            (ngModelChange)="updateChassis($event)" [ngModelOptions]="{ standalone: true }"
+            (keydown.enter)="$event.preventDefault(); searchChassis()"
+            placeholder="e.g. NZE141-9123456" maxlength="48" autocomplete="off"
+            autocapitalize="characters" spellcheck="false" [disabled]="lookupBusy()" />
+        </label>
+        <button class="primary" type="button" (click)="searchChassis()"
+          [disabled]="busy() || lookupBusy() || !chassisNumber().trim()">
+          {{ lookupBusy() ? 'Searching…' : 'Find vehicle' }}
+        </button>
+      </div>
+      @if (lookupMessage()) {
+        <p class="chassis-lookup-message" [class.failed]="lookupFailed()" role="status">{{ lookupMessage() }}</p>
+      }
+      @if (lookupResult(); as result) {
+        <dl class="chassis-lookup-result">
+          <div><dt>Chassis / VIN</dt><dd>{{ result.chassisNumber }}</dd></div>
+          @if (result.make || result.model) { <div><dt>Model</dt><dd>{{ result.make }} {{ result.model }}</dd></div> }
+          @if (result.year) { <div><dt>Year</dt><dd>{{ result.year }}</dd></div> }
+          @if (result.engineCode) { <div><dt>Engine</dt><dd>{{ result.engineCode }}</dd></div> }
+          @if (result.engineCapacity) { <div><dt>Engine capacity</dt><dd>{{ result.engineCapacity }} cc</dd></div> }
+          @if (result.driveType) { <div><dt>Drive type</dt><dd>{{ result.driveType }}</dd></div> }
+          @if (result.grade) { <div><dt>Grade</dt><dd>{{ result.grade }}</dd></div> }
+        </dl>
+      }
+    </section>
+
+    <label>Make<input name="make" [(ngModel)]="vehicle().make" required /></label>
+    <label>Model<input name="model" [(ngModel)]="vehicle().model" required /></label>
+    <label
+      >Year<input
+        name="year"
+        type="number"
+        min="1900"
+        max="2100"
+        [(ngModel)]="vehicle().year"
+        required
+    /></label>
+    <label
+      >Price (TZS)<input name="price" type="number" min="1" [(ngModel)]="vehicle().price" required
+    /></label>
+    <label
+      >Mileage (km)<input
+        name="mileage"
+        type="number"
+        min="0"
+        [(ngModel)]="vehicle().mileage"
+        required
+    /></label>
+    <label>Fuel<input name="fuel" [(ngModel)]="vehicle().fuel" required /></label>
+    <label
+      >Transmission<input name="transmission" [(ngModel)]="vehicle().transmission" required
+    /></label>
+    <label
+      >Photo URL (optional)<input name="imageUrl" type="url" [(ngModel)]="vehicle().imageUrl"
+    /></label>
+    <label
+      >Body type<select name="bodyType" [(ngModel)]="vehicle().bodyType">
+        <option value="">Select type</option>
+        @for (type of bodyTypes(); track type) {
+          <option [value]="type">{{ type }}</option>
+        }
+      </select></label
+    >
+    <label>Showroom video (optional)
+      <select name="showroomPostId" [(ngModel)]="vehicle().showroomPostId">
+        <option [ngValue]="null">No video</option>
+        @if (vehicle().showroomPostId && !hasShowroomVideo(vehicle().showroomPostId)) {
+          <option [value]="vehicle().showroomPostId">Previously attached video</option>
+        }
+        @for (post of showroomVideos(); track post.id) {
+          <option [value]="post.id">{{ post.title }}</option>
+        }
+      </select>
+    </label>
+    <label class="wide-field"
+      >Description<textarea
+        name="description"
+        rows="3"
+        maxlength="2000"
+        [(ngModel)]="vehicle().description"
+      ></textarea>
+    </label>
+    <button class="primary" [disabled]="busy() || !stockForm.valid">
+      {{ editing() ? 'Save vehicle' : 'Add draft' }}
+    </button>
+    @if (editing()) {
+      <button type="button" (click)="cancel.emit()" [disabled]="busy()">Cancel</button>
+    }
+  </form>
+  <div class="section-heading">
+    <h2>Manage stock</h2>
+    <label
+      >Listing status<select
+        name="inventoryFilter"
+        [ngModel]="listingFilter()"
+        (ngModelChange)="filterChange.emit($event)"
+      >
+        <option value="">All vehicles</option>
+        <option value="PUBLISHED">Published</option>
+        <option value="DRAFT">Draft</option>
+        <option value="SOLD">Sold</option>
+      </select></label
+    >
+  </div>
+  @for (car of entries(); track car.id) {
+    <article class="panel row">
+      <h3>
+        {{ car.year }} {{ car.make }} {{ car.model }}
+        <span class="state">{{ status(car.state) }}</span>
+      </h3>
+      @if (car.state !== 'SOLD') {
+        <label
+          >{{ car.imageUrl ? 'Replace photo' : 'Upload photo' }}
+          <input
+            type="file"
+            accept="image/jpeg,image/png"
+            (change)="photo.emit({ id: car.id, event: $event })"
+            [disabled]="busy()"
+          />
+        </label>
+      }
+      <p>{{ car.price | currency: 'TZS' : 'code' : '1.0-0' }}</p>
+      <div class="actions">
+        @if (car.state !== 'SOLD') {
+          <button (click)="edit.emit(car)" [disabled]="busy()">Edit details</button>
+          @if (!car.demo) {
+            <button (click)="sale.emit(car)" [disabled]="busy()">Record sale</button>
+          }
+        }
+        @if (car.state === 'DRAFT') {
+          <button
+            (click)="visibility.emit({ id: car.id, status: 'PUBLISHED' })"
+            [disabled]="busy()"
+          >
+            Publish
+          </button>
+        } @else if (car.state === 'PUBLISHED') {
+          <button (click)="visibility.emit({ id: car.id, status: 'DRAFT' })" [disabled]="busy()">
+            Unpublish
+          </button>
+        }
+      </div>
+    </article>
+  }
+</section>

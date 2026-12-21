@@ -1,0 +1,153 @@
+<section id="vehicle-search" class="catalogue" aria-labelledby="catalogue-title">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">Vehicle catalogue</p>
+      <h2 id="catalogue-title">Available vehicles</h2>
+    </div>
+    <button (click)="clear.emit()" [disabled]="busy()">Clear filters</button>
+  </div>
+  <form class="panel filters search-panel" (ngSubmit)="search.emit(0)">
+    <label
+      >Keyword<input name="keyword" [(ngModel)]="filters().keyword" placeholder="e.g. Toyota RAV4"
+    /></label>
+    <label>Make<input name="make" [(ngModel)]="filters().make" placeholder="Any make" /></label>
+    <label>Model<input name="model" [(ngModel)]="filters().model" placeholder="Any model" /></label>
+    <label
+      >Body type<select name="bodyType" [(ngModel)]="filters().bodyType">
+        <option value="">Any type</option>
+        @for (type of bodyTypes(); track type) {
+          <option [value]="type">{{ type }}</option>
+        }
+      </select></label
+    >
+    <label
+      >Year<input
+        name="year"
+        type="number"
+        min="1900"
+        max="2100"
+        [(ngModel)]="filters().year"
+        placeholder="Any year"
+    /></label>
+    <label
+      >Maximum price (TZS)<input
+        name="maxPrice"
+        type="number"
+        min="0"
+        [(ngModel)]="filters().maxPrice"
+        placeholder="Any budget"
+    /></label>
+    <label>Fuel<input name="fuel" [(ngModel)]="filters().fuel" placeholder="Any fuel" /></label>
+    <label
+      >Transmission<input
+        name="transmission"
+        [(ngModel)]="filters().transmission"
+        placeholder="Any transmission"
+    /></label>
+    <button class="primary" [disabled]="busy()">Search vehicles</button>
+  </form>
+  <div class="stock-layout">
+    <aside class="panel browse" aria-label="Quick stock filters">
+      <h3>Shop by make</h3>
+      @for (make of popularMakes(); track make) {
+        <button
+          (click)="quickFilter.emit({ key: 'make', value: make })"
+          [attr.aria-pressed]="filters().make === make"
+          [disabled]="busy()"
+        >
+          {{ make }}
+        </button>
+      }
+      <h3>Shop by type</h3>
+      @for (type of bodyTypes(); track type) {
+        <button
+          (click)="quickFilter.emit({ key: 'bodyType', value: type })"
+          [attr.aria-pressed]="filters().bodyType === type"
+          [disabled]="busy()"
+        >
+          {{ type }}
+        </button>
+      }
+    </aside>
+    <div>
+      <div class="results-bar">
+        <p>{{ vehicles().length }} vehicles on this page</p>
+        <label
+          >Sort by
+          <select
+            name="sort"
+            [(ngModel)]="filters().sort"
+            (ngModelChange)="search.emit(0)"
+            [disabled]="busy()"
+          >
+            <option value="year">Newest model year</option>
+            <option value="price-low">Lowest price</option>
+            <option value="price-high">Highest price</option>
+            <option value="mileage">Lowest mileage</option>
+          </select></label
+        >
+      </div>
+      <div class="cards">
+        @for (car of vehicles(); track car.id) {
+          <article class="card">
+            <button
+              class="card-cover"
+              type="button"
+              (click)="viewVehicle.emit(car)"
+              [attr.aria-label]="'View ' + car.make + ' ' + car.model"
+            >
+              <bingwa-vehicle-photo [url]="car.imageUrl" [description]="car.make + ' ' + car.model" />
+              @if (car.demo) {
+                <span class="availability demo">Demo listing</span>
+              } @else {
+                <span class="availability">Available</span>
+              }
+            </button>
+            <div class="card-body">
+              <small
+                >{{ car.year }}
+                @if (car.bodyType) {
+                  · {{ car.bodyType }}
+                }
+              </small>
+              <h3>{{ car.make }} {{ car.model }}</h3>
+              <div class="specs">
+                <span>{{ car.mileage | number }} km</span><span>{{ car.fuel }}</span
+                ><span>{{ car.transmission }}</span>
+              </div>
+              <strong>{{ car.price | currency: 'TZS' : 'code' : '1.0-0' }}</strong>
+              <button (click)="viewVehicle.emit(car)">
+                View details <span aria-hidden="true">↗</span>
+              </button>
+              @if (!staff()) {
+                <button
+                  (click)="saveVehicle.emit(car)"
+                  [attr.aria-pressed]="savedIds().includes(car.id)"
+                >
+                  {{ savedIds().includes(car.id) ? 'Saved' : 'Save vehicle' }}
+                </button>
+              }
+            </div>
+          </article>
+        } @empty {
+          @if (!busy() && !failed()) {
+            <div class="panel empty">
+              <h3>No matching vehicles</h3>
+              <p>Try a different make, body type, or budget.</p>
+            </div>
+          }
+        }
+      </div>
+      <div class="actions">
+        @if (resultsPage() > 0) {
+          <button (click)="search.emit(resultsPage() - 1)" [disabled]="busy()">
+            Previous page
+          </button>
+        }
+        @if (vehicles().length === 24) {
+          <button (click)="search.emit(resultsPage() + 1)" [disabled]="busy()">Next page</button>
+        }
+      </div>
+    </div>
+  </div>
+</section>

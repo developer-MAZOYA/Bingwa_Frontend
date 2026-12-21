@@ -1,0 +1,1043 @@
+
+@if (workspace()) {
+  <aside class="bw-sidebar">
+    <div class="bw-sidebar-brand">
+      <img src="/bingwa-logo.jpg" alt="Bingwa" />
+      <div>
+        <strong>BINGWA</strong>
+        <small>MKONONI</small>
+      </div>
+    </div>
+
+    <div class="bw-workspace-label">
+      {{ isAdmin() ? 'ADMINISTRATION' : 'STAFF WORKSPACE' }}
+    </div>
+
+    <nav aria-label="Management navigation">
+      <button (click)="open('dashboard')"
+        [class.selected]="page() === 'dashboard'"
+        [disabled]="busy()">Overview</button>
+
+      @if (isAdmin()) {
+        <button (click)="open('staff')"
+          [class.selected]="page() === 'staff'"
+          [disabled]="busy()">Staff management</button>
+      }
+
+      <button (click)="open('customers')"
+        [class.selected]="page() === 'customers'"
+        [disabled]="busy()">Customers</button>
+
+      <button (click)="open('inventory')"
+        [class.selected]="page() === 'inventory'"
+        [disabled]="busy()">Vehicle inventory</button>
+
+      <button (click)="open('sales')"
+        [class.selected]="page() === 'sales'"
+        [disabled]="busy()">Sales register</button>
+
+      <button (click)="open('account')"
+        [class.selected]="page() === 'account'"
+        [disabled]="busy()">Service inquiries</button>
+
+      <button (click)="open('media')"
+        [class.selected]="page() === 'media'"
+        [disabled]="busy()">Showroom media</button>
+
+      <button (click)="open('stock')"
+        [disabled]="busy()">Public marketplace ↗</button>
+
+      <button (click)="open('profile')"
+        [class.selected]="page() === 'profile'"
+        [disabled]="busy()">My profile</button>
+    </nav>
+
+    <div class="bw-sidebar-bottom">
+      <strong>{{ account()?.name }}</strong>
+      <small>{{ role() }}</small>
+      <button (click)="signOut()" [disabled]="busy()">
+        Sign out
+      </button>
+    </div>
+  </aside>
+
+  <div class="bw-topbar">
+    <div>
+      <small>Bingwa Mkononi / Management</small>
+      <strong>{{ isAdmin() ? 'Administrator' : 'Staff' }} portal</strong>
+    </div>
+    <button (click)="open('profile')" [disabled]="busy()">
+      {{ account()?.name }}
+      <span class="bw-role">{{ role() }}</span>
+    </button>
+  </div>
+}
+
+@if (!workspace()) {
+<div class="topline">
+  <div>
+    <span>Dar es Salaam, Tanzania</span><a href="tel:+255711398600">Sales · +255 711 398 600</a>
+  </div>
+</div>
+<header>
+  <div class="bar">
+    <button class="brand" (click)="open('home')" [disabled]="busy()">
+      <span class="mark"><img src="/bingwa-logo.jpg" alt="" /></span>
+      <span>Bingwa <strong>Mkononi</strong></span>
+    </button>
+    
+<nav aria-label="Main navigation" class="public-nav">
+  <button (click)="open('home')" [class.selected]="page() === 'home'">Home</button>
+  <button (click)="open('stock')" [class.selected]="page() === 'stock'">Marketplace</button>
+  <button (click)="open('services')" [class.selected]="page() === 'services'">Services</button>
+  <button (click)="open('showroom')" [class.selected]="page() === 'showroom'">Showroom</button>
+  <button (click)="open('about')" [class.selected]="page() === 'about'">About us</button>
+  <button (click)="open('contact')" [class.selected]="page() === 'contact'">Contact</button>
+
+  @if (isStaff()) {
+    <button class="primary" (click)="open('dashboard')">Dashboard</button>
+  } @else if (account()) {
+    <button (click)="open('saved')">Saved ({{ savedIds().length }})</button>
+    <button class="primary" (click)="open('profile')">My account</button>
+  } @else {
+    <button class="primary" (click)="open('account')">Sign in</button>
+  }
+</nav>
+
+  </div>
+</header>
+}
+
+<main [class.bw-workspace]="workspace()">
+  @if (error()) {
+    <p class="message error" role="alert">{{ error() }}</p>
+  }
+  @if (notice()) {
+    <p class="message" role="status">{{ notice() }}</p>
+  }
+  @if (busy()) {
+    <p class="loading" role="status">Loading…</p>
+  }
+  @switch (page()) {
+
+    @case ('home') {
+      <section class="bw-public-hero">
+        <div class="bw-hero-content">
+          <p class="bw-kicker">BINGWA WA MAGARI USED</p>
+          <h1>Find your<br />next <span>dream car.</span></h1>
+          <p class="bw-hero-description">
+            Discover available vehicles, explore import options
+            and find a car that fits your lifestyle and budget.
+          </p>
+          <div class="bw-hero-actions">
+            <button class="primary" (click)="open('stock')">
+              Explore marketplace →
+            </button>
+            <button class="bw-outline" (click)="open('contact')">
+              Talk to our team
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="bw-search-box">
+        <div>
+          <strong>Find your perfect car</strong>
+          <small>Explore our available vehicles</small>
+        </div>
+
+        <label>Manufacturer
+          <select [(ngModel)]="filters.make">
+            <option value="">All manufacturers</option>
+            @for (make of popularMakes; track make) {
+              <option [value]="make">{{ make }}</option>
+            }
+          </select>
+        </label>
+
+        <label>Body type
+          <select [(ngModel)]="filters.bodyType">
+            <option value="">All body types</option>
+            @for (body of bodyTypes; track body) {
+              <option [value]="body">{{ body }}</option>
+            }
+          </select>
+        </label>
+
+        <label>Maximum budget (TZS)
+          <input type="number" min="0"
+            [(ngModel)]="filters.maxPrice"
+            placeholder="Any price" />
+        </label>
+
+        <button class="primary" (click)="open('stock')">
+          Search vehicles →
+        </button>
+      </section>
+
+      <section class="bw-public-section">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">EXPLORE OUR STOCK</p>
+            <h2>Discover available vehicles</h2>
+          </div>
+          <button (click)="open('stock')">View all vehicles →</button>
+        </div>
+
+        <div class="bw-featured-grid">
+          @for (car of vehicles().slice(0, 6); track car.id) {
+            <article class="card">
+              <button class="card-cover" (click)="showVehicle(car)">
+                <bingwa-vehicle-photo
+                  [url]="car.imageUrl"
+                  [description]="car.make + ' ' + car.model" />
+                <span class="availability" [class.demo]="car.demo">
+                  {{ car.demo ? 'Demo listing' : 'Available' }}
+                </span>
+              </button>
+              <div class="card-body">
+                <small>{{ car.year }} · {{ car.bodyType }}</small>
+                <h3>{{ car.make }} {{ car.model }}</h3>
+                <div class="specs">
+                  <span>{{ car.mileage | number }} km</span>
+                  <span>{{ car.fuel }}</span>
+                  <span>{{ car.transmission }}</span>
+                </div>
+                <strong>{{ car.price | currency:'TZS':'code':'1.0-0' }}</strong>
+                <button (click)="showVehicle(car)">View details →</button>
+              </div>
+            </article>
+          } @empty {
+            @if (!busy()) {
+              <div class="panel bw-empty-stock">
+                <h3>Looking for a specific vehicle?</h3>
+                <p>Contact our team to discuss your requirements.</p>
+                <button class="primary" (click)="open('contact')">
+                  Contact us
+                </button>
+              </div>
+            }
+          }
+        </div>
+      </section>
+
+      <section class="bw-public-section">
+        <p class="eyebrow">BROWSE BY MANUFACTURER</p>
+        <h2>Find your favourite brand</h2>
+        <div class="bw-brand-grid">
+          @for (make of popularMakes; track make) {
+            <button (click)="filters.make = make; open('stock')">
+              <span>{{ make.slice(0,1) }}</span>
+              <strong>{{ make }}</strong>
+              <small>Explore vehicles →</small>
+            </button>
+          }
+        </div>
+      </section>
+
+      <section class="bw-public-section">
+        <p class="eyebrow">WHAT WE DO</p>
+        <h2>More than just selling cars.</h2>
+        <div class="bw-services-grid">
+          <article>
+            <span class="bw-service-number">01</span>
+            <h3>Vehicle sales</h3>
+            <p>Explore available cars and request a quotation.</p>
+            <button (click)="open('stock')">Browse vehicles →</button>
+          </article>
+          <article>
+            <span class="bw-service-number">02</span>
+            <h3>Vehicle importation</h3>
+            <p>Tell us which vehicle you want to source overseas.</p>
+            <button (click)="open('services')">Explore services →</button>
+          </article>
+          <article>
+            <span class="bw-service-number">03</span>
+            <h3>Vehicle financing</h3>
+            <p>Discuss available financing options with our team.</p>
+            <button (click)="open('services')">Learn more →</button>
+          </article>
+        </div>
+      </section>
+
+      @if (posts().length) {
+        <bingwa-showroom-gallery [posts]="posts()" />
+      }
+
+      <section class="bw-public-section bw-contact-banner">
+        <div>
+          <p class="bw-kicker">YOUR NEXT CAR STARTS HERE</p>
+          <h2>Need help finding a vehicle?</h2>
+          <p>Speak directly with the Bingwa team.</p>
+        </div>
+        <a class="primary link-button" href="tel:+255711398600">
+          Call our team →
+        </a>
+      </section>
+    }
+
+    @case ('stock') {
+      <section class="bw-page-heading">
+        <p class="eyebrow">BINGWA MARKETPLACE</p>
+        <h1>Find your next vehicle.</h1>
+        <p>Explore available vehicles, specifications and prices.</p>
+      </section>
+      <bingwa-vehicle-catalogue
+        [filters]="filters"
+        [vehicles]="vehicles()"
+        [resultsPage]="resultsPage()"
+        [bodyTypes]="bodyTypes"
+        [popularMakes]="popularMakes"
+        [busy]="busy()"
+        [failed]="!!error()"
+        [staff]="isStaff()"
+        [savedIds]="savedIds()"
+        (search)="loadStock($event)"
+        (clear)="resetSearch()"
+        (quickFilter)="applyFilter($event.key, $event.value)"
+        (viewVehicle)="showVehicle($event)"
+        (saveVehicle)="toggleSaved($event)"
+      />
+    }
+
+    @case ('services') {
+      <section class="bw-page-heading">
+        <p class="eyebrow">OUR SERVICES</p>
+        <h1>Automotive solutions for you.</h1>
+        <p>Vehicle sales, importation and financing inquiries.</p>
+      </section>
+      <bingwa-buying-guide
+        [staff]="isStaff()"
+        (inquiry)="startRequest($event)"
+        (trackRequest)="open('account')" />
+    }
+
+    @case ('showroom') {
+      <section class="bw-page-heading">
+        <p class="eyebrow">EXPLORE BINGWA</p>
+        <h1>Our showroom.</h1>
+        <p>Discover our published vehicle videos and walkarounds.</p>
+      </section>
+      <bingwa-showroom-gallery [posts]="posts()" />
+    }
+
+    @case ('about') {
+      <section class="bw-page-heading">
+        <p class="eyebrow">ABOUT BINGWA</p>
+        <h1>Your automotive partner.</h1>
+        <p>Bingwa Wa Magari Used · Tanzania</p>
+      </section>
+      <section class="bw-about-grid">
+        <img src="/showroom-banner.jpg" alt="Bingwa showroom" />
+        <article class="panel">
+          <h2>Welcome to Bingwa Mkononi</h2>
+          <p>Explore our marketplace, discover available cars
+             and connect with our dealership team.</p>
+          <p>Our digital platform brings vehicle listings,
+             service requests and customer communication together.</p>
+          <button class="primary" (click)="open('contact')">
+            Get in touch →
+          </button>
+        </article>
+      </section>
+    }
+
+    @case ('contact') {
+      <section class="bw-page-heading">
+        <p class="eyebrow">CONTACT BINGWA</p>
+        <h1>Let's talk about your next car.</h1>
+        <p>Connect with our dealership team.</p>
+      </section>
+      <div class="bw-services-grid">
+        <article>
+          <h3>Sales inquiries</h3>
+          <p>+255 711 398 600</p>
+          <a class="primary link-button" href="tel:+255711398600">Call now</a>
+        </article>
+        <article>
+          <h3>Alternative contact</h3>
+          <p>+255 765 708 039</p>
+          <a class="primary link-button" href="tel:+255765708039">Call now</a>
+        </article>
+        <article>
+          <h3>Our dealership</h3>
+          <p>Dar es Salaam, Tanzania</p>
+          <button (click)="open('showroom')">Explore showroom</button>
+        </article>
+      </div>
+    }
+
+    @case ('saved') {
+      <section class="section">
+        <h1>Saved vehicles</h1>
+        <p>Vehicles saved on this browser that are still listed in the catalogue.</p>
+        <div class="cards">
+          @for (car of savedVehicles(); track car.id) {
+            <article class="card">
+              <bingwa-vehicle-photo [url]="car.imageUrl" [description]="car.make + ' ' + car.model" />
+              <div class="card-body">
+                <h3>{{ car.year }} {{ car.make }} {{ car.model }}</h3>
+                @if (car.demo) {
+                  <small>Demo listing</small>
+                }
+                <strong>{{ car.price | currency: 'TZS' : 'code' : '1.0-0' }}</strong>
+                <button (click)="showVehicle(car)">View details</button>
+                <button (click)="toggleSaved(car)">Remove from saved vehicles</button>
+              </div>
+            </article>
+          } @empty {
+            @if (!busy()) {
+              <p>No available saved vehicles.</p>
+            }
+          }
+        </div>
+        <div class="actions">
+          <button class="primary" (click)="open('stock')" [disabled]="busy()">
+            Browse vehicles
+          </button>
+        </div>
+      </section>
+    }
+    @case ('vehicle') {
+      @if (selectedVehicle(); as car) {
+        <section class="section">
+          <button (click)="open('stock')">← Back to vehicles</button>
+          <div class="vehicle-detail">
+            <div class="panel detail-photo">
+              <bingwa-vehicle-photo [url]="car.imageUrl" [description]="car.make + ' ' + car.model" [eager]="true" />
+              @if (car.demo) {
+                <p>
+                  Demo reference photo (resized) ·
+                  @if (car.make === 'Toyota') {
+                    <a
+                      href="https://commons.wikimedia.org/wiki/File:Toyota_RAV4_2018_(XA40)_CUV_Front.jpg"
+                      >MTSRider18, Wikimedia Commons</a
+                    >
+                    · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>
+                  } @else {
+                    <a href="https://commons.wikimedia.org/wiki/File:Nissan_NOTE_(E12)_front.JPG"
+                      >Wikimedia Commons</a
+                    >
+                    · CC0
+                  }
+                </p>
+              }
+            </div>
+            <div class="panel">
+              <p class="eyebrow">{{ car.demo ? 'Demo listing' : 'Available vehicle' }}</p>
+              <h1>{{ car.year }} {{ car.make }} {{ car.model }}</h1>
+              <p class="detail-price">{{ car.price | currency: 'TZS' : 'code' : '1.0-0' }}</p>
+              <dl>
+                <dt>Mileage</dt>
+                <dd>{{ car.mileage | number }} km</dd>
+                <dt>Fuel</dt>
+                <dd>{{ car.fuel }}</dd>
+                <dt>Transmission</dt>
+                <dd>{{ car.transmission }}</dd>
+                @if (car.bodyType) {
+                  <dt>Body type</dt>
+                  <dd>{{ car.bodyType }}</dd>
+                }
+              </dl>
+              @if (car.description) {
+                <p class="description">{{ car.description }}</p>
+              }
+              @if (!isStaff() && !car.demo) {
+                <button class="primary" (click)="startRequest('SALES', car)">
+                  Request a quote or viewing
+                </button>
+              }
+              @if (!car.demo) {
+                <a class="link-button" href="tel:+255711398600">Call Bingwa</a>
+              }
+            </div>
+          </div>
+          @if (listingEmbed(); as reel) {
+            <article class="panel social-card detail-social">
+              <iframe
+                [src]="reel"
+                title="Vehicle video"
+                loading="lazy"
+                allow="encrypted-media; fullscreen"
+                allowfullscreen
+              ></iframe>
+            </article>
+          }
+        </section>
+      }
+    }
+    @case ('account') {
+      @if (account(); as user) {
+        <section class="section">
+          <div class="heading">
+            <div>
+              <p>{{ user.name }} · {{ user.phone }}</p>
+              <h1>{{ isStaff() ? 'Staff queue' : 'My requests' }}</h1>
+            </div>
+            <button (click)="signOut()" [disabled]="busy()">Sign out</button>
+          </div>
+          @if (isStaff()) {
+            <label class="inline-filter"
+              >Filter inquiries
+              <select
+                [ngModel]="serviceFilter()"
+                (ngModelChange)="serviceFilter.set($event)"
+                name="serviceFilter"
+              >
+                <option value="">All inquiries</option>
+                <option value="SALES">Sales</option>
+                <option value="IMPORT">Imports</option>
+                <option value="FINANCING">Financing</option>
+              </select>
+            </label>
+          }
+          @for (item of filteredRequests(); track item.id) {
+            <article class="panel row">
+              <h3>
+                {{ services[item.service] }} <span class="state">{{ status(item.status) }}</span>
+              </h3>
+              @if (isStaff()) {
+                <p>{{ item.customerName }} · {{ item.phone }}</p>
+              }
+              <p>{{ item.details }}</p>
+              <small>Reference {{ item.id }}</small>
+              <div class="actions">
+                <button (click)="showHistory(item.id)" [disabled]="busy()">
+                  History and quotes
+                </button>
+                @if (isStaff()) {
+                  @for (
+                    next of (item.service === 'IMPORT' ? importTransitions : transitions)[
+                      item.status
+                    ] ?? [];
+                    track next
+                  ) {
+                    <button (click)="setStatus(item.id, next)" [disabled]="busy()">
+                      {{ status(next) }}
+                    </button>
+                  }
+                }
+              </div>
+              @if (history(); as log) {
+                @if (log.id === item.id) {
+                  <h4>Status history</h4>
+                  <ul>
+                    @for (event of log.events; track $index) {
+                      <li>
+                        {{ status(event.status) }} ·
+                        {{ event.createdAt | date: 'medium' : '+0300' }} EAT
+                      </li>
+                    }
+                  </ul>
+                  @if (item.service === 'SALES' || item.service === 'IMPORT') {
+                    <h4>Quotes</h4>
+                    @for (quote of log.quotes; track quote.id) {
+                      <div class="quote">
+                        <strong>{{ quote.amount | currency: 'TZS' : 'code' : '1.0-0' }}</strong>
+                        <span class="state">{{ status(quote.status) }}</span>
+                        <p>{{ quote.details }}</p>
+                        <p>Valid until {{ quote.expiresAt | date: 'medium' : '+0300' }} EAT</p>
+                        @if (
+                          !isStaff() &&
+                          quote.status === 'OFFERED' &&
+                          ['SUBMITTED', 'IN_REVIEW', 'AWAITING_CUSTOMER'].includes(item.status)
+                        ) {
+                          <div class="actions">
+                            <button
+                              (click)="respondToQuote(item.id, quote.id, 'ACCEPTED')"
+                              [disabled]="busy()"
+                            >
+                              Accept quote
+                            </button>
+                            <button
+                              (click)="respondToQuote(item.id, quote.id, 'DECLINED')"
+                              [disabled]="busy()"
+                            >
+                              Decline quote
+                            </button>
+                          </div>
+                        }
+                      </div>
+                    } @empty {
+                      <p>No quotes yet.</p>
+                    }
+                    @if (
+                      isStaff() &&
+                      ['SUBMITTED', 'IN_REVIEW', 'AWAITING_CUSTOMER'].includes(item.status)
+                    ) {
+                      <form
+                        class="filters"
+                        #quoteForm="ngForm"
+                        (ngSubmit)="quoteForm.valid && sendQuote(item.id)"
+                      >
+                        <label
+                          >Quote amount (TZS)<input
+                            name="quoteAmount"
+                            type="number"
+                            min="1"
+                            required
+                            [(ngModel)]="offer.amount"
+                        /></label>
+                        <label
+                          >Valid for days<input
+                            name="validityDays"
+                            type="number"
+                            min="1"
+                            max="90"
+                            required
+                            [(ngModel)]="offer.validityDays"
+                        /></label>
+                        <label
+                          >Quote details<textarea
+                            name="quoteDetails"
+                            maxlength="1000"
+                            required
+                            [(ngModel)]="offer.details"
+                          ></textarea>
+                        </label>
+                        <button class="primary" [disabled]="busy() || !quoteForm.valid">
+                          Issue quote
+                        </button>
+                      </form>
+                    }
+                  }
+                }
+              }
+            </article>
+          } @empty {
+            @if (!busy()) {
+              <p>No requests yet.</p>
+            }
+          }
+        </section>
+      } @else {
+        <section class="form-page">
+          @if (registering()) {
+            <h1>Create a customer account</h1>
+            <form class="panel stack" #signup="ngForm" (ngSubmit)="signup.valid && register()">
+              <label
+                >Full name<input
+                  name="name"
+                  [(ngModel)]="registration.name"
+                  autocomplete="name"
+                  maxlength="120"
+                  required
+              /></label>
+              <label
+                >Phone number<input
+                  name="phone"
+                  type="tel"
+                  [(ngModel)]="registration.phone"
+                  autocomplete="tel"
+                  placeholder="0712 345 678"
+                  required
+              /></label>
+              <label
+                >Email (optional)<input
+                  name="email"
+                  type="email"
+                  email
+                  [(ngModel)]="registration.email"
+                  autocomplete="email"
+                  maxlength="254"
+              /></label>
+              <label
+                >Password<input
+                  name="password"
+                  type="password"
+                  [(ngModel)]="registration.password"
+                  autocomplete="new-password"
+                  minlength="12"
+                  maxlength="72"
+                  required
+              /></label>
+              <small>Use at least 12 characters.</small>
+              <button class="primary" [disabled]="busy() || !signup.valid">Create account</button>
+              <button type="button" (click)="showRegistration(false)" [disabled]="busy()">
+                Back to sign in
+              </button>
+            </form>
+          } @else {
+            <h1>Sign in</h1>
+            <form class="panel stack" (ngSubmit)="signIn()">
+              <label
+                >Email or phone number<input
+                  name="identifier"
+                  [(ngModel)]="login.identifier"
+                  placeholder="0712 345 678"
+                  autocomplete="username"
+                  required
+              /></label>
+              <label
+                >Password<input
+                  name="password"
+                  type="password"
+                  [(ngModel)]="login.password"
+                  autocomplete="current-password"
+                  required
+              /></label>
+              <button class="primary" [disabled]="busy()">Sign in</button>
+              <button type="button" (click)="showRegistration(true)" [disabled]="busy()">
+                Create a customer account
+              </button>
+            </form>
+          }
+        </section>
+      }
+    }
+    @case ('request') {
+      <section class="form-page">
+        <h1>Dealership services</h1>
+        @if (!account()) {
+          <p>Sign in to submit and track a request.</p>
+          <button class="primary" (click)="open('account')">Sign in</button>
+        } @else {
+          <form class="panel stack" (ngSubmit)="submitRequest()">
+            @if (requestVehicle) {
+              <p>{{ requestVehicle }}</p>
+            } @else {
+              <label
+                >Service<select name="service" [(ngModel)]="request.service">
+                  <option value="SALES">Buy a car</option>
+                  <option value="IMPORT">Import a car</option>
+                  <option value="FINANCING">Request financing</option>
+                </select></label
+              >
+            }
+            <label
+              >Request details<textarea
+                name="details"
+                rows="5"
+                maxlength="2000"
+                [(ngModel)]="request.details"
+                required
+              ></textarea>
+            </label>
+            <button class="primary" [disabled]="busy()">Submit request</button>
+          </form>
+        }
+      </section>
+    }
+    @case ('customers') {
+      <section class="form-page">
+        <h1>Customers</h1>
+        <form class="panel stack" (ngSubmit)="findCustomer()">
+          <label
+            >Find by phone number<input
+              name="lookup"
+              type="tel"
+              [(ngModel)]="lookup"
+              placeholder="0712 345 678"
+              required
+          /></label>
+          <button class="primary" [disabled]="busy()">Find customer</button>
+        </form>
+        @for (user of customers(); track user.id) {
+          <article class="panel row">
+            <h3>
+              {{ user.name }} <span class="state">{{ user.active ? 'Active' : 'Disabled' }}</span>
+            </h3>
+            <p>
+              {{ user.phone }}
+              @if (user.email) {
+                · {{ user.email }}
+              }
+            </p>
+            <button (click)="toggleCustomer(user)" [disabled]="busy()">
+              {{ user.active ? 'Disable account' : 'Enable account' }}
+            </button>
+          </article>
+        }
+        <h2>Create customer</h2>
+        <form class="panel stack" (ngSubmit)="createCustomer()">
+          <label
+            >Full name<input name="name" [(ngModel)]="newCustomer.name" maxlength="120" required
+          /></label>
+          <label
+            >Phone number<input name="phone" type="tel" [(ngModel)]="newCustomer.phone" required
+          /></label>
+          <label
+            >Email (optional)<input name="email" type="email" [(ngModel)]="newCustomer.email"
+          /></label>
+          <label
+            >Initial password<input
+              name="password"
+              type="password"
+              autocomplete="new-password"
+              [(ngModel)]="newCustomer.password"
+              minlength="12"
+              maxlength="72"
+              required
+          /></label>
+          <button class="primary" [disabled]="busy()">Create account</button>
+        </form>
+      </section>
+    }
+
+    @case ('staff') {
+      @if (isAdmin()) {
+        <section class="section">
+          <div class="heading">
+            <div>
+              <p class="eyebrow">ADMINISTRATION</p>
+              <h1>Staff management</h1>
+              <p>Create employee accounts and view your team.</p>
+            </div>
+            <button (click)="refreshStaff()" [disabled]="busy()">
+              Refresh
+            </button>
+          </div>
+
+          <div class="bw-staff-grid">
+            <form class="panel stack"
+              #staffForm="ngForm"
+              (ngSubmit)="staffForm.valid && createStaff()">
+
+              <h2>Add staff member</h2>
+
+              <label>Full name
+                <input name="name"
+                  [(ngModel)]="newStaff.name"
+                  maxlength="120" required />
+              </label>
+
+              <label>Phone number
+                <input name="phone" type="tel"
+                  [(ngModel)]="newStaff.phone"
+                  placeholder="0712 345 678" required />
+              </label>
+
+              <label>Email address
+                <input name="email" type="email" email
+                  [(ngModel)]="newStaff.email"
+                  maxlength="254" />
+              </label>
+
+              <label>Initial password
+                <input name="password" type="password"
+                  [(ngModel)]="newStaff.password"
+                  autocomplete="new-password"
+                  minlength="12" maxlength="72" required />
+              </label>
+
+              <small>Minimum 12 characters. Role: STAFF</small>
+
+              <button class="primary"
+                [disabled]="busy() || !staffForm.valid">
+                Create staff account
+              </button>
+            </form>
+
+            <div class="panel">
+              <h2>Staff directory</h2>
+              <p>{{ staffMembers().length }} staff accounts</p>
+
+              <div class="table-wrap">
+                <table class="bw-table">
+                  <thead>
+                    <tr>
+                      <th>Name</th>
+                      <th>Contact</th>
+                      <th>Role</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (member of staffMembers(); track member.id) {
+                      <tr>
+                        <td><strong>{{ member.name }}</strong></td>
+                        <td>
+                          {{ member.phone }}<br />
+                          <small>{{ member.email }}</small>
+                        </td>
+                        <td><span class="bw-role">{{ member.role }}</span></td>
+                        <td>
+                          <span class="bw-status"
+                            [class.inactive]="!member.active">
+                            {{ member.active ? 'Active' : 'Inactive' }}
+                          </span>
+                        </td>
+                      </tr>
+                    } @empty {
+                      <tr>
+                        <td colspan="4">No staff accounts found.</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+      }
+    }
+
+    @case ('profile') {
+      @if (account(); as user) {
+        <section class="section">
+          <p class="eyebrow">MY ACCOUNT</p>
+          <h1>Account profile</h1>
+
+          <div class="panel bw-profile">
+            <div class="bw-avatar">
+              {{ user.name.slice(0, 1).toUpperCase() }}
+            </div>
+            <h2>{{ user.name }}</h2>
+            <span class="bw-role">{{ user.role }}</span>
+
+            <dl>
+              <dt>Email address</dt>
+              <dd>{{ user.email || 'Not provided' }}</dd>
+              <dt>Phone number</dt>
+              <dd>{{ user.phone }}</dd>
+              <dt>Account status</dt>
+              <dd>{{ user.active ? 'Active' : 'Inactive' }}</dd>
+            </dl>
+
+            @if (isCustomer()) {
+              <div class="service-links">
+                <button (click)="open('stock')">Browse vehicles</button>
+                <button (click)="open('saved')">Saved vehicles</button>
+                <button (click)="open('account')">My requests</button>
+                <button (click)="open('request')">Request a service</button>
+              </div>
+            }
+
+            <button (click)="signOut()" [disabled]="busy()">
+              Sign out
+            </button>
+          </div>
+        </section>
+      }
+    }
+
+    @case ('dashboard') {
+      <section class="section">
+        <div class="heading">
+          <div>
+            <p class="eyebrow">{{ role() }} WORKSPACE</p>
+            <h1>Business overview</h1>
+            <p>Welcome back, {{ account()?.name }}.</p>
+          </div>
+          <button (click)="signOut()" [disabled]="busy()">Sign out</button>
+        </div>
+        <div class="metrics">
+          @if (isAdmin()) {
+            <button class="panel"
+              (click)="open('staff')" [disabled]="busy()">
+              <strong>{{ activeStaff() }}</strong>
+              <span>Active staff members</span>
+            </button>
+          }
+          <div class="panel bw-revenue">
+            <strong>{{ totalRevenue() | currency:'TZS':'code':'1.0-0' }}</strong>
+            <span>Total recorded sales value</span>
+          </div>
+          <button class="panel" (click)="open('inventory')" [disabled]="busy()">
+            <strong>{{ availableStock() }}</strong><span>Published listings</span>
+          </button>
+          <button class="panel" (click)="open('inventory')" [disabled]="busy()">
+            <strong>{{ draftStock() }}</strong><span>Stock drafts</span>
+          </button>
+          <button class="panel" (click)="open('account')" [disabled]="busy()">
+            <strong>{{ activeRequests() }}</strong><span>Open inquiries</span>
+          </button>
+          <button class="panel" (click)="open('sales')" [disabled]="busy()">
+            <strong>{{ sales().length }}</strong><span>Recorded sales</span>
+          </button>
+        </div>
+        <div class="service-links">
+          <button (click)="open('inventory')" [disabled]="busy()">Manage inventory ↗</button>
+          <button (click)="open('sales')" [disabled]="busy()">Record and view sales ↗</button>
+          <button (click)="open('account')" [disabled]="busy()">
+            Advance inquiries and imports ↗
+          </button>
+          <button (click)="open('customers')" [disabled]="busy()">
+            Find or create a customer ↗
+          </button>
+        </div>
+      </section>
+    }
+    @case ('media') {
+      <section class="section">
+        <p class="eyebrow">Bingwa staff portal</p>
+        <h1>Showroom media</h1>
+        <form class="panel filters" #mediaForm="ngForm" (ngSubmit)="mediaForm.valid && addPost()">
+          <label
+            >Post title<input name="title" [(ngModel)]="newPost.title" maxlength="120" required
+          /></label>
+          <label
+            >Direct HTTPS video URL (.mp4 or .webm)<input
+              name="url"
+              type="url"
+              [(ngModel)]="newPost.url"
+              maxlength="200"
+              required
+          /></label>
+          <button class="primary" [disabled]="busy() || !mediaForm.valid">Add media draft</button>
+        </form>
+        @for (post of managedPosts(); track post.id) {
+          <article class="panel row">
+            <h3>
+              {{ post.title }}
+              <span class="state">{{ post.published ? 'Published' : 'Draft' }}</span>
+            </h3>
+            <div class="actions">
+              <a [href]="post.url" target="_blank" rel="noopener noreferrer"
+                >Open source ↗</a
+              >
+              <button (click)="setPostVisibility(post)" [disabled]="busy()">
+                {{ post.published ? 'Unpublish' : 'Publish' }}
+              </button>
+            </div>
+          </article>
+        }
+      </section>
+    }
+    @case ('sales') {
+      <bingwa-sales-register
+        [draft]="sale"
+        [stock]="inStock()"
+        [requests]="requests()"
+        [sales]="sales()"
+        [busy]="busy()"
+        (recordSale)="recordSale()"
+      />
+    }
+    @case ('inventory') {
+      <bingwa-inventory-workspace
+        [vehicle]="vehicle"
+        [entries]="filteredInventory()"
+        [editing]="editing()"
+        [busy]="busy()"
+        [bodyTypes]="bodyTypes"
+        [listingFilter]="inventoryFilter()"
+        (save)="saveVehicle()"
+        (cancel)="cancelEditing()"
+        (filterChange)="inventoryFilter.set($event)"
+        (edit)="editVehicle($event)"
+        (photo)="uploadPhoto($event.id, $event.event)"
+        (sale)="startSale($event)"
+        (visibility)="setListing($event.id, $event.status)"
+      />
+    }
+  }
+</main>
+
+@if (!workspace()) {
+<footer>
+  <div class="footer-inner">
+    <div>
+      <strong>Bingwa Wa Magari Used</strong>
+      <p>Vehicle sales and imports · Dar es Salaam, Tanzania</p>
+    </div>
+    <div>
+      <a href="tel:+255711398600">+255 711 398 600</a
+      ><a href="tel:+255765708039">+255 765 708 039</a>
+    </div>
+    <div>
+      <button (click)="open('services')">Buying guide</button>
+    </div>
+  </div>
+</footer>
+}
